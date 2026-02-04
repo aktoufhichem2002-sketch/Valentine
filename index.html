@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>Be Hichem's Valentine?</title>
+	<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;600;700&display=swap" rel="stylesheet">
+	<link rel="stylesheet" href="style.css">
+</head>
+<body>
+	<div id="hearts" class="hearts" aria-hidden="true"></div>
+	<div class="scene">
+		<div class="card" id="card">
+			<h1>Will you be Hichem's Valentine?</h1>
+			<p class="subtitle">Pick one — but the truth might run away.</p>
+
+			<div class="buttons" id="buttons">
+				<button id="yesBtn" class="btn btn-yes">Yes</button>
+				<button id="noBtn" class="btn btn-no">No</button>
+			</div>
+
+			<img id="cry" src="cry.png" alt="crying" />
+		</div>
+	</div>
+
+	<div id="whyText" class="why" aria-hidden="true">whyy!!!</div>
+
+	<script>
+		const yesBtn = document.getElementById('yesBtn');
+		const noBtn = document.getElementById('noBtn');
+		const buttons = document.getElementById('buttons');
+		const card = document.getElementById('card');
+		const cry = document.getElementById('cry');
+		const hearts = document.getElementById('hearts');
+		const whyText = document.getElementById('whyText');
+
+		// create floating hearts in the background
+		function createHearts(count = 16) {
+			for (let i = 0; i < count; i++) {
+				const h = document.createElement('div');
+				h.className = 'heart';
+				const size = 8 + Math.random() * 28; // px
+				h.style.width = size + 'px';
+				h.style.height = size + 'px';
+				h.style.left = Math.random() * 100 + '%';
+				// allow hearts to appear from very top (0%) to very bottom (100%)
+				h.style.top = Math.random() * 100 + '%';
+				h.style.opacity = 0.6 + Math.random() * 0.4;
+				h.style.animationDuration = 4 + Math.random() * 8 + 's';
+				h.style.animationDelay = Math.random() * 4 + 's';
+				hearts.appendChild(h);
+			}
+		}
+		createHearts(24);
+
+		// Make the buttons container positioned so children can move
+		// Ensure buttons start positioned
+		function placeInitial() {
+			yesBtn.style.position = 'absolute';
+			noBtn.style.position = 'absolute';
+			// compute centered positions
+			const contRect = buttons.getBoundingClientRect();
+			const yesW = yesBtn.offsetWidth || 120;
+			const noW = noBtn.offsetWidth || 120;
+			const yesH = yesBtn.offsetHeight || 52;
+			const gap = 20; // px between buttons
+			const centerX = contRect.width / 2;
+			const topPos = Math.max(8, (contRect.height - yesH) / 2);
+			const noLeft = centerX - (noW + gap/2);
+			const yesLeft = centerX + (gap/2);
+			noBtn.style.left = noLeft + 'px';
+			noBtn.style.top = topPos + 'px';
+			yesBtn.style.left = yesLeft + 'px';
+			yesBtn.style.top = topPos + 'px';
+		}
+
+		placeInitial();
+
+		function moveYesAway() {
+			const containerRect = buttons.getBoundingClientRect();
+			const btnRect = yesBtn.getBoundingClientRect();
+
+			const padding = 8;
+			const maxX = containerRect.width - btnRect.width - padding;
+			const maxY = containerRect.height - btnRect.height - padding;
+			// if container too small, use card as fallback
+			const parentRect = (maxX <= 0 || maxY <= 0) ? card.getBoundingClientRect() : containerRect;
+
+			const rangeX = Math.max(0, parentRect.width - btnRect.width - padding);
+			const rangeY = Math.max(0, parentRect.height - btnRect.height - padding);
+
+			let newX = Math.random() * rangeX;
+			let newY = Math.random() * rangeY;
+
+			// convert to percentage relative to buttons element (or card fallback)
+			const left = newX + 'px';
+			const top = newY + 'px';
+
+			yesBtn.style.left = left;
+			yesBtn.style.top = top;
+		}
+
+		// Keep trying to avoid being too close to the No button
+		function moveYesSmart() {
+			const noRect = noBtn.getBoundingClientRect();
+			let attempts = 0;
+			do {
+				moveYesAway();
+				attempts++;
+				const yesRect = yesBtn.getBoundingClientRect();
+				const dx = (yesRect.left + yesRect.width/2) - (noRect.left + noRect.width/2);
+				const dy = (yesRect.top + yesRect.height/2) - (noRect.top + noRect.height/2);
+				const dist = Math.hypot(dx, dy);
+				if (dist > Math.max(yesRect.width, yesRect.height) * 1.2) break;
+			} while (attempts < 6);
+		}
+
+		// On mouse enter or touch, move the yes button
+		yesBtn.addEventListener('mouseenter', (e) => {
+			moveYesSmart();
+		});
+		yesBtn.addEventListener('mousemove', (e) => {
+			moveYesSmart();
+		});
+		yesBtn.addEventListener('touchstart', (e) => {
+			moveYesSmart();
+			e.preventDefault();
+		}, {passive:false});
+
+		// Prevent clicking Yes (it should run away)
+		yesBtn.addEventListener('click', (e) => {
+			e.preventDefault();
+			moveYesSmart();
+		});
+
+		// When No is clicked, make the crying image originate from card center
+		// and grow to fully cover the viewport; keep it visible (do not remove).
+		noBtn.addEventListener('click', () => {
+			const rect = card.getBoundingClientRect();
+			const centerX = rect.left + rect.width / 2;
+			const centerY = rect.top + rect.height / 2;
+
+			cry.style.position = 'fixed';
+			cry.style.left = centerX + 'px';
+			cry.style.top = centerY + 'px';
+			cry.style.zIndex = 9999;
+			cry.style.pointerEvents = 'none';
+
+			cry.classList.add('visible');
+			cry.classList.add('filling');
+
+			function startGrow() {
+				const iw = cry.naturalWidth || cry.width || 160;
+				const ih = cry.naturalHeight || cry.height || 160;
+				const pad = 1.3;
+				const scaleX = (window.innerWidth * pad) / iw;
+				const scaleY = (window.innerHeight * pad) / ih;
+				const finalScale = Math.max(scaleX, scaleY, 1);
+
+				const initialScale = 0.3;
+				cry.style.transform = `translate(-50%,-50%) scale(${initialScale})`;
+				cry.style.transition = 'transform 1200ms ease-in-out, opacity 600ms ease';
+				void cry.offsetWidth;
+
+				requestAnimationFrame(() => {
+					cry.style.transform = `translate(-50%,-50%) scale(${finalScale})`;
+					cry.style.opacity = '1';
+					// show the "whyy!!!" text to the left of the image
+					whyText.style.visibility = 'hidden';
+					whyText.style.display = 'block';
+					whyText.style.position = 'fixed';
+					whyText.style.zIndex = 10000;
+
+					// ensure measurement
+					const txtW = whyText.offsetWidth || 120;
+					const txtH = whyText.offsetHeight || 40;
+					const imageDisplayWidth = iw * finalScale;
+					const leftPos = Math.max(8, centerX - (imageDisplayWidth / 2) - txtW - 20);
+					const topPos = Math.max(8, centerY - txtH / 2);
+
+					whyText.style.left = leftPos + 'px';
+					whyText.style.top = topPos + 'px';
+					whyText.style.visibility = 'visible';
+				});
+
+				// Intentionally do NOT fade out or reset: keep the image visible.
+			}
+
+			if (cry.complete) startGrow(); else cry.onload = startGrow;
+
+			yesBtn.style.transition = 'transform 0.3s, left 0.3s, top 0.3s';
+		});
+
+		// If window resizes, re-place initial positions
+		window.addEventListener('resize', () => {
+			placeInitial();
+		});
+	</script>
+</body>
+</html>
